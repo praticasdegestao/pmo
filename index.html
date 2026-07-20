@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnóstico de Escritórios de Projetos — Rede de Unidades Descentralizadas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<script>
+  // Loader robusto do Chart.js: tenta cdnjs e, se falhar, cai para jsDelivr e depois unpkg.
+  window.__chartSources = [
+    "https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js",
+    "https://unpkg.com/chart.js@4.4.1/dist/chart.umd.min.js"
+  ];
+  window.__loadChart = function(i, cb){
+    if (typeof window.Chart !== 'undefined') { cb(); return; }
+    if (i >= window.__chartSources.length) { cb(); return; }
+    var s = document.createElement('script');
+    s.src = window.__chartSources[i];
+    s.onload = function(){ cb(); };
+    s.onerror = function(){ window.__loadChart(i+1, cb); };
+    document.head.appendChild(s);
+  };
+</script>
+<style>
+:root{
+  --forest-950:#0e2019;
+  --forest-900:#123326;
+  --forest-800:#1a4433;
+  --forest-700:#245943;
+  --forest-600:#2f7156;
+  --moss-500:#4c8d6c;
+  --moss-300:#8fc2a4;
+  --moss-100:#d9ecdf;
+  --wheat-500:#d9a441;
+  --wheat-300:#eecb87;
+  --wheat-100:#faf1dd;
+  --clay-600:#b8532f;
+  --clay-100:#f6ded2;
+  --cream:#faf8f2;
+  --paper:#ffffff;
+  --ink-900:#1c231e;
+  --ink-600:#4b564d;
+  --ink-400:#78857b;
+  --line:#e2e0d4;
+  --shadow: 0 10px 30px -12px rgba(14,32,25,.18);
+  --radius: 18px;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0;
+  background:var(--cream);
+  color:var(--ink-900);
+  font-family:'Inter',system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  line-height:1.6;
+}
+h1,h2,h3,h4{
+  font-family:'Fraunces',serif;
+  font-weight:600;
+  color:var(--forest-950);
+  margin:0 0 .4em 0;
+  letter-spacing:-.01em;
+}
+.mono{font-family:'JetBrains Mono',monospace; letter-spacing:.02em;}
+a{color:var(--forest-700);}
+.wrap{max-width:1180px;margin:0 auto;padding:0 32px;}
+img,svg{max-width:100%;}
+
+/* ---------- HERO ---------- */
+.hero{
+  position:relative;
+  background:
+    radial-gradient(1100px 500px at 85% -10%, rgba(217,164,65,.18), transparent 60%),
+    radial-gradient(900px 500px at 5% 110%, rgba(76,141,108,.35), transparent 60%),
+    linear-gradient(160deg, var(--forest-950) 0%, var(--forest-900) 55%, var(--forest-800) 100%);
+  color:var(--moss-100);
+  padding:86px 0 70px;
+  overflow:hidden;
+  isolation:isolate;
+}
+.hero::before{
+  content:"";
+  position:absolute; inset:0; z-index:-1;
+  background-image:
+    repeating-linear-gradient(115deg, rgba(255,255,255,.035) 0 2px, transparent 2px 46px);
+  opacity:.6;
+}
+.hero-eyebrow{
+  display:inline-flex; align-items:center; gap:10px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:12.5px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--wheat-300);
+  background:rgba(217,164,65,.1);
+  border:1px solid rgba(217,164,65,.35);
+  padding:7px 14px; border-radius:100px;
+  margin-bottom:26px;
+}
+.hero-eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--wheat-300);}
+.hero h1{
+  color:#fff;
+  font-size:clamp(34px,4.6vw,58px);
+  line-height:1.04;
+  max-width:900px;
+  margin-bottom:22px;
+}
+.hero h1 em{font-style:italic; color:var(--wheat-300); font-weight:500;}
+.hero p.lead{
+  font-size:18px; max-width:640px; color:var(--moss-100); opacity:.92;
+}
+.hero-meta{
+  display:flex; flex-wrap:wrap; gap:14px; margin-top:40px;
+}
+.meta-chip{
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:12px;
+  padding:14px 18px;
+  min-width:160px;
+}
+.meta-chip .k{font-family:'JetBrains Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--moss-300); display:block; margin-bottom:6px;}
+.meta-chip .v{font-family:'Fraunces',serif; font-size:22px; color:#fff; font-weight:600;}
+
+/* ---------- NAV ---------- */
+.tocbar{
+  position:sticky; top:0; z-index:40;
+  background:rgba(250,248,242,.92);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.tocbar .wrap{display:flex; gap:2px; overflow-x:auto; padding:0 32px;}
+.tocbar a{
+  white-space:nowrap;
+  font-size:13.5px; font-weight:600; color:var(--ink-600);
+  text-decoration:none;
+  padding:16px 14px;
+  border-bottom:2px solid transparent;
+}
+.tocbar a:hover{color:var(--forest-800); border-bottom-color:var(--wheat-500);}
+
+/* ---------- SECTIONS ---------- */
+section{padding:64px 0;}
+section.alt{background:var(--paper);}
+.section-head{max-width:720px; margin-bottom:40px;}
+.section-num{
+  font-family:'JetBrains Mono',monospace; font-size:12.5px; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--moss-500); font-weight:600; display:block; margin-bottom:10px;
+}
+.section-head h2{font-size:clamp(26px,3vw,36px);}
+.section-head .sub{color:var(--ink-600); font-size:16px; margin-top:8px;}
+
+/* cards */
+.grid{display:grid; gap:20px;}
+.grid-4{grid-template-columns:repeat(4,1fr);}
+.grid-3{grid-template-columns:repeat(3,1fr);}
+.grid-2{grid-template-columns:repeat(2,1fr);}
+@media(max-width:920px){.grid-4{grid-template-columns:repeat(2,1fr);} .grid-3{grid-template-columns:1fr 1fr;} .grid-2{grid-template-columns:1fr;}}
+@media(max-width:600px){.grid-4{grid-template-columns:1fr;} .grid-3{grid-template-columns:1fr;}}
+
+.stat-card{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:24px 22px;
+  box-shadow:var(--shadow);
+  position:relative;
+}
+.stat-card .num{font-family:'Fraunces',serif; font-size:40px; font-weight:600; color:var(--forest-800); line-height:1;}
+.stat-card .num .unit{font-size:20px; color:var(--moss-500);}
+.stat-card .label{margin-top:10px; font-size:13.5px; color:var(--ink-600); font-weight:600;}
+.stat-card .detail{font-size:12.5px; color:var(--ink-400); margin-top:4px;}
+.stat-card::after{
+  content:""; position:absolute; top:24px; right:22px; width:10px; height:10px; border-radius:50%;
+}
+.stat-card.c-green::after{background:var(--moss-500);}
+.stat-card.c-gold::after{background:var(--wheat-500);}
+.stat-card.c-clay::after{background:var(--clay-600);}
+.stat-card.c-forest::after{background:var(--forest-700);}
+
+.panel{
+  background:var(--paper); border:1px solid var(--line); border-radius:var(--radius);
+  padding:28px; box-shadow:var(--shadow);
+}
+.panel h3{font-size:19px; margin-bottom:14px;}
+.chart-box{position:relative; height:320px;}
+.chart-box.short{height:260px;}
+
+/* pills / badges */
+.badge{display:inline-block; padding:3px 11px; border-radius:100px; font-size:12px; font-weight:700; letter-spacing:.02em;}
+.badge-sim{background:var(--moss-100); color:var(--forest-800);}
+.badge-nao{background:var(--clay-100); color:var(--clay-600);}
+.badge-suporte{background:var(--moss-100); color:var(--forest-700);}
+.badge-controle{background:var(--wheat-100); color:#8a5a13;}
+.badge-diretivo{background:var(--clay-100); color:var(--clay-600);}
+.badge-embr{background:#e7e3f4; color:#5b4a99;}
+
+/* table */
+.table-wrap{overflow-x:auto; border-radius:var(--radius); border:1px solid var(--line); box-shadow:var(--shadow);}
+table{border-collapse:collapse; width:100%; min-width:820px; background:var(--paper);}
+th,td{text-align:left; padding:13px 16px; font-size:13.6px; border-bottom:1px solid var(--line); vertical-align:top;}
+th{background:var(--forest-950); color:var(--moss-100); font-family:'JetBrains Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:.08em; font-weight:600; position:sticky; top:0;}
+tbody tr:nth-child(even){background:#fbfaf6;}
+tbody tr:hover{background:var(--moss-100);}
+td.unit-name{font-weight:700; color:var(--forest-900);}
+td.small{color:var(--ink-600); font-size:12.8px;}
+
+/* narrative / analysis blocks */
+.analysis-block{
+  display:grid; grid-template-columns:220px 1fr; gap:28px;
+  padding:30px 0; border-top:1px solid var(--line);
+}
+.analysis-block:first-of-type{border-top:none;}
+@media(max-width:760px){.analysis-block{grid-template-columns:1fr; gap:12px;}}
+.analysis-tag{
+  align-self:start;
+}
+.analysis-tag .fw{font-family:'JetBrains Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--moss-500); font-weight:700; display:block; margin-bottom:8px;}
+.analysis-tag h4{font-size:18px; line-height:1.25;}
+.analysis-body p{margin:0 0 12px 0; color:var(--ink-900); font-size:15px;}
+.analysis-body p:last-child{margin-bottom:0;}
+.callout{
+  border-left:3px solid var(--wheat-500);
+  background:var(--wheat-100);
+  padding:12px 16px; border-radius:0 10px 10px 0;
+  font-size:14px; color:#6b4c11; margin:14px 0;
+}
+.callout.risk{border-left-color:var(--clay-600); background:var(--clay-100); color:#7c3618;}
+.callout.good{border-left-color:var(--moss-500); background:var(--moss-100); color:var(--forest-900);}
+
+/* quote strip for verbatim survey excerpts (paraphrased) */
+.quote{
+  font-family:'Fraunces',serif; font-style:italic; font-size:15.5px; color:var(--forest-800);
+  border-left:2px solid var(--moss-300); padding-left:14px; margin:10px 0;
+}
+.quote cite{display:block; font-family:'Inter'; font-style:normal; font-size:11.5px; color:var(--ink-400); margin-top:4px; text-transform:uppercase; letter-spacing:.05em;}
+
+/* pmo typology cards */
+.type-card{border-radius:16px; padding:22px; border:1px solid var(--line); background:var(--paper);}
+.type-card .tt{font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase; font-weight:700; margin-bottom:8px;}
+.type-card.t1{border-top:4px solid var(--moss-500);}
+.type-card.t2{border-top:4px solid var(--wheat-500);}
+.type-card.t3{border-top:4px solid var(--clay-600);}
+.type-card ul{margin:10px 0 0 0; padding-left:18px; font-size:13.5px; color:var(--ink-600);}
+.type-card ul li{margin-bottom:4px;}
+
+/* roadmap */
+.roadmap{display:grid; grid-template-columns:repeat(3,1fr); gap:0; border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow);}
+@media(max-width:860px){.roadmap{grid-template-columns:1fr;}}
+.road-col{padding:26px 24px; background:var(--paper); border-right:1px solid var(--line);}
+.road-col:last-child{border-right:none;}
+.road-col .phase{font-family:'JetBrains Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:#fff; display:inline-block; padding:4px 10px; border-radius:6px; margin-bottom:6px;}
+.road-col.p1 .phase{background:var(--forest-700);}
+.road-col.p2 .phase{background:var(--moss-500);}
+.road-col.p3 .phase{background:var(--wheat-500); color:#5a3c07;}
+.road-col h4{font-size:16px; margin-bottom:14px;}
+.road-col ul{padding-left:18px; margin:0; font-size:13.6px; color:var(--ink-700);}
+.road-col li{margin-bottom:10px;}
+
+/* swot */
+.swot{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+@media(max-width:700px){.swot{grid-template-columns:1fr;}}
+.swot-card{border-radius:14px; padding:20px; color:#fff;}
+.swot-card h4{color:#fff; font-size:15px; margin-bottom:10px;}
+.swot-card ul{margin:0; padding-left:18px; font-size:13.5px; opacity:.95;}
+.swot-card li{margin-bottom:6px;}
+.swot-s{background:var(--forest-800);}
+.swot-w{background:var(--clay-600);}
+.swot-o{background:var(--moss-600,var(--moss-500));}
+.swot-t{background:#5c4a1f;}
+
+/* references / footer */
+footer{background:var(--forest-950); color:var(--moss-100); padding:48px 0 32px;}
+footer h4{color:#fff; font-size:14px; margin-bottom:12px;}
+footer p, footer li{color:var(--moss-300); font-size:13px;}
+footer a{color:var(--wheat-300);}
+.foot-grid{display:grid; grid-template-columns:1.4fr 1fr 1fr; gap:36px;}
+@media(max-width:760px){.foot-grid{grid-template-columns:1fr;}}
+.foot-bottom{margin-top:32px; padding-top:20px; border-top:1px solid rgba(255,255,255,.1); font-size:12px; color:var(--moss-300); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;}
+
+/* utility */
+.tag-row{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;}
+.tag{background:var(--moss-100); color:var(--forest-800); font-size:12px; font-weight:600; padding:5px 11px; border-radius:100px;}
+.two-col{display:grid; grid-template-columns:1fr 1fr; gap:24px;}
+@media(max-width:800px){.two-col{grid-template-columns:1fr;}}
+.kicker-line{height:3px; width:56px; background:linear-gradient(90deg,var(--moss-500),var(--wheat-500)); border-radius:3px; margin-bottom:18px;}
+</style>
+</head>
+<body>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div class="wrap">
+    <span class="hero-eyebrow"><span class="dot"></span> Relatório Gerencial · Benchmarking de Escritórios de Projetos</span>
+    <h1>Da dispersão à <em>direção</em>: diagnóstico dos Escritórios de Projetos na rede de Unidades Descentralizadas</h1>
+    <p class="lead">Leitura crítica dos 12 respondentes da pesquisa de benchmarking à luz das melhores práticas de PMO/VMO, gestão da mudança e inteligência artificial aplicada à gestão de portfólios e projetos.</p>
+    <div class="hero-meta">
+      <div class="meta-chip"><span class="k">Unidades respondentes</span><span class="v">12</span></div>
+      <div class="meta-chip"><span class="k">Com estrutura formal</span><span class="v">58%</span></div>
+      <div class="meta-chip"><span class="k">Percepção média</span><span class="v">4,08 / 5</span></div>
+      <div class="meta-chip"><span class="k">Janela da pesquisa</span><span class="v">10–20 jul 2026</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="tocbar">
+  <div class="wrap">
+    <a href="#sumario">Sumário Executivo</a>
+    <a href="#panorama">Panorama Quantitativo</a>
+    <a href="#unidades">Mapa por Unidade</a>
+    <a href="#tipologia">Tipologia de PMO</a>
+    <a href="#mudanca">Gestão da Mudança</a>
+    <a href="#vmo">Rumo ao VMO</a>
+    <a href="#ia">IA aplicada</a>
+    <a href="#riscos">SWOT</a>
+    <a href="#roadmap">Roadmap</a>
+    <a href="#referencias">Referências</a>
+  </div>
+</nav>
+
+<!-- ============ SUMÁRIO EXECUTIVO ============ -->
+<section id="sumario">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="section-num">01 · Leitura geral</span>
+      <h2>Sumário executivo</h2>
+      <p class="sub">A pesquisa revela uma rede heterogênea: metade avançada, metade ainda intencional — e nenhuma, por ora, medindo valor.</p>
+    </div>
+
+    <div class="grid grid-4">
+      <div class="stat-card c-green">
+        <div class="num">7<span class="unit"> / 12</span></div>
+        <div class="label">Unidades com estrutura formal</div>
+        <div class="detail">Escritório de Projetos, NAP ou EAP já em operação</div>
+      </div>
+      <div class="stat-card c-gold">
+        <div class="num">5<span class="unit"> / 12</span></div>
+        <div class="label">Sem estrutura, mas com plano declarado</div>
+        <div class="detail">Todas as 5 reconhecem a necessidade de criar o EGP</div>
+      </div>
+      <div class="stat-card c-forest">
+        <div class="num">1–2</div>
+        <div class="label">Pessoas dedicadas na maioria das estruturas</div>
+        <div class="detail">Somente 2 das 7 unidades têm equipe acima de 4 pessoas</div>
+      </div>
+      <div class="stat-card c-clay">
+        <div class="num">0</div>
+        <div class="label">Menções a métricas de valor/benefício</div>
+        <div class="detail">Nenhuma resposta cita ROI, impacto ou realização de benefícios</div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:28px;">
+      <h3>O que os dados mostram, em três movimentos</h3>
+      <div class="two-col">
+        <div>
+          <p><strong>1. A rede está certa sobre o "porquê", mas dividida sobre o "como".</strong> A percepção do corpo técnico é positiva tanto onde o EGP existe (média 4,14) quanto onde ainda não existe (média 4,00) — ou seja, a legitimidade da função já está conquistada. O gargalo não é convencimento, é capacidade de execução.</p>
+          <p><strong>2. Maturidade é desigual e artesanal.</strong> Cada unidade construiu seu próprio arranjo (EGP, NAP, EAP, CAGEP) sem um modelo corporativo comum, replicando o estágio inicial que Mário Trentim descreve como típico de organizações jovens em gestão de projetos — múltiplos PMOs de Suporte nascendo de forma isolada.</p>
+        </div>
+        <div>
+          <p><strong>3. O vocabulário é de eficiência, não de valor.</strong> As vantagens relatadas giram em torno de padronização, agilidade documental e redução de sobrecarga administrativa — benefícios operacionais legítimos, mas ainda distantes do que a literatura de Value Management Office (VMO) chama de gestão orientada a valor percebido e impacto estratégico.</p>
+          <p>O relatório a seguir organiza essa leitura em cinco lentes: tipologia de PMO, maturidade e governança, gestão da mudança, evolução rumo ao VMO e uso de inteligência artificial — fechando com uma matriz de riscos/oportunidades e um roadmap de implementação.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PANORAMA QUANTITATIVO ============ -->
+<section id="panorama" class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="section-num">02 · Os números</span>
+      <h2>Panorama quantitativo da rede</h2>
+      <p class="sub">Leitura dos 12 respondentes: presença de estrutura, dotação de equipe e percepção do corpo técnico.</p>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="panel">
+        <h3>Estrutura formal de Escritório de Projetos</h3>
+        <div class="chart-box short"><canvas id="chartEstrutura"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Pessoas dedicadas ao EGP, por unidade</h3>
+        <div class="chart-box short"><canvas id="chartPessoas"></canvas></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:20px;">
+      <h3>Percepção do corpo técnico sobre o EGP (escala 1–5)</h3>
+      <div class="chart-box"><canvas id="chartPercepcao"></canvas></div>
+      <div class="callout">Observação: as duas respostas da Embrapa Meio Ambiente vêm da mesma Unidade e divergem fortemente (5 e 2) — sinal de que a percepção varia conforme a proximidade do respondente com o EGP e o estágio de maturidade percebido, não é um consenso interno único.</div>
+    </div>
+
+    <div class="panel" style="margin-top:20px;">
+      <h3>Temas recorrentes nos desafios relatados</h3>
+      <div class="chart-box"><canvas id="chartDesafios"></canvas></div>
+      <p class="sub" style="margin-top:10px;">Categorização qualitativa das respostas abertas de desafios e planos de criação, agrupadas por tema dominante.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MAPA POR UNIDADE ============ -->
+<section id="unidades">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="section-num">03 · Detalhamento</span>
+      <h2>Mapa por Unidade Descentralizada</h2>
+      <p class="sub">Situação relatada, processos cobertos e classificação preliminar de tipologia de PMO.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Unidade</th>
+            <th>Estrutura</th>
+            <th>Equipe</th>
+            <th>Percepção</th>
+            <th>Tipologia predominante</th>
+            <th>Situação / desafio-chave</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="unit-name">Milho e Sorgo</td>
+            <td><span class="badge badge-sim">Sim</span></td>
+            <td>2</td>
+            <td>4</td>
+            <td><span class="badge badge-suporte">Suporte → Controle</span></td>
+            <td class="small">Apoia decisões técnico-estratégicas e análise de editais; equipe reduzida frente ao volume de parcerias.</td>
+          </tr>
+          <tr>
+            <td class="unit-name">Tabuleiros Costeiros</td>
+            <td><span class="badge badge-nao">Não</span></td>
+            <td>—</td>
+            <td>4</td>
+            <td><span class="badge badge-embr">Pré-implantação</span></td>
+            <td class="small">Discussão iniciada; desafios de identificação de perfis, mudança cultural e definição de fluxos.</td>
+          </tr>
+          <tr>
+            <td class="unit-name">Pesca e Aquicultura</td>
+            <td><span class="badge badge-nao">Não</span></td>
+            <td>—</td>
+            <td>4</td>
+            <td><span class="badge badge-embr">Latente</span></td>
+            <td class="small">Sem discussão formal ainda, mas reconhece necessidade dada a diversidade de propostas de captação externa.</td>
+          </tr>
+          <tr>
+            <td class="unit-name">Agroenergia</td>
+            <td><span class="badge badge-sim">Sim</span></td>
+            <td>Mais de 5</td>
+            <td>5</td>
+            <td><span class="badge badge-controle">Controle (evoluindo a VMO)</span></td>
+            <td class="small">EGP centraliza compras, indicadores e EPIs; maior estrutura da amostra e caso de referência interna.</td>
+          </tr>
+          <tr>
+            <td class="unit-name">Alimentos e Territórios</td>
+            <td><span class="badge badge-nao">Não</span></td>
+            <td>—</td>
+            <td>4</td>
+            <td><span class="badge badge-embr">Latente</span></td>
+            <td class="small">Ainda inviável pela equipe reduzida da Unidade.</td>
+          </tr>
+          <tr>
+            <td class="unit-name">Rondônia</td>
+            <td><span class="badge badge-nao">Não</span></td>
+            <td>—</td>
+            <td>3</td>
+            <td><span class="badge badge-embr">Bloqueado</span></td>
+            <td class="small">Barreira normativa: Regimento Interno da Unidade impede a criação da estrutura.</td>
+          </tr>
+          <tr>
+            <td class="unit-name">Gado de Corte</td>
+            <td><span class="badge badge-nao">Não</span></td>
+            <td>—</td>
+            <td>5</td>
+            <td><span class="badge badge-embr">Pré-implantação</span></td>
+            <td class="small">Plano futuro de unir NAP e setor de receitas de terceiros; desafio de integrar fluxos de informação.</td>
+          </tr>
+          <tr>
+            <td class="unit-name">Meio-Norte</td>
+            <td><span class="badge badge-sim">Sim</span></td>
+            <td>1</td>
+            <td>3</td>
+            <td><span class="badge badge-suporte">Suporte (frágil)</span></td>
+            <td class="small">Estrutura fragilizada; aguarda normativa corporativa de estruturação dos CAGEPs.</td>
+          </tr>
+          <tr>
+            <td class="unit-name">Cerrados</td>
+            <td><span class="badge badge-sim">Sim</span></td>
+            <td>1</td>
+            <td>5</td>
+            <td><span class="badge badge-suporte">Suporte</span></td>
+            <td class="small">NAP em reestruturação após 6 anos com 1 pessoa; ampliação de equipe e escopo em curso.</td>
+          </tr>
+          <tr>
+            <td class="unit-name">Agricultura Digital</td>
+            <td><span class="badge badge-sim">Sim</span></td>
+            <td>3</td>
+            <td>5</td>
+            <td><span class="badge badge-suporte">Suporte operacional (EAP)</span></td>
+            <td class="small">Suporte administrativo a projetos externos; pressão de escala por ausência de diretriz corporativa para EGPs.</td>
+          </tr>
+          <tr>
+            <td class="unit-name">Meio Ambiente (resp. 1)</td>
+            <td><span class="badge badge-sim">Sim</span></td>
+            <td>4</td>
+            <td>5</td>
+            <td><span class="badge badge-controle">Controle</span></td>
+            <td class="small">NAP, CTI e SPAT atuam integrados; ganho de agilidade no encaminhamento de propostas a agências de fomento.</td>
+          </tr>
+          <tr>
+            <td class="unit-name">Meio Ambiente (resp. 2)</td>
+            <td><span class="badge badge-sim">Sim</span></td>
+            <td>Mais de 5</td>
+            <td>2</td>
+            <td><span class="badge badge-diretivo">Rumo a Diretivo</span></td>
+            <td class="small">Ambição declarada de PMO diretivo; obstáculos culturais e de capacitação técnica ainda abertos.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TIPOLOGIA DE PMO ============ -->
+<section id="tipologia" class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="section-num">04 · Análise crítica — Tipologia e Maturidade</span>
+      <h2>Onde a rede está na jornada do PMO</h2>
+      <p class="sub">Aplicando a classificação de Mário Trentim (PMO de Suporte, de Controle e Diretivo) ao conjunto de respostas.</p>
+    </div>
+
+    <div class="grid grid-3">
+      <div class="type-card t1">
+        <div class="tt" style="color:var(--forest-700);">Suporte</div>
+        <h4>Predominante na amostra</h4>
+        <p style="font-size:13.5px;color:var(--ink-600);">Orientação, templates e apoio à captação — sem autoridade formal sobre a execução.</p>
+        <ul>
+          <li>Milho e Sorgo</li>
+          <li>Meio-Norte (frágil)</li>
+          <li>Cerrados</li>
+          <li>Agricultura Digital (EAP)</li>
+        </ul>
+      </div>
+      <div class="type-card t2">
+        <div class="tt" style="color:#8a5a13;">Controle</div>
+        <h4>Segundo estágio, já em curso</h4>
+        <p style="font-size:13.5px;color:var(--ink-600);">Metodologia obrigatória, indicadores e conformidade centralizada.</p>
+        <ul>
+          <li>Agroenergia</li>
+          <li>Meio Ambiente (resp. 1)</li>
+        </ul>
+      </div>
+      <div class="type-card t3">
+        <div class="tt" style="color:var(--clay-600);">Diretivo (aspiracional)</div>
+        <h4>Ainda não consolidado</h4>
+        <p style="font-size:13.5px;color:var(--ink-600);">Nenhuma unidade relata gestão direta e centralizada da execução dos projetos.</p>
+        <ul>
+          <li>Meio Ambiente (resp. 2) — declara essa intenção explicitamente</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="analysis-block">
+      <div class="analysis-tag"><span class="fw">Leitura 4.1</span><h4>Maturidade artesanal, não corporativa</h4></div>
+      <div class="analysis-body">
+        <p>Trentim descreve que a escolha do tipo de PMO deve responder à maturidade organizacional, ao risco e à cultura de cada ambiente — não existe um modelo universalmente superior. O problema aqui não é a variedade de arranjos (EGP, NAP, EAP, CAGEP), e sim que essa variedade nasceu <strong>sem um framework corporativo comum</strong> de referência: cada Unidade reinventou seu próprio modelo, na velocidade e com os recursos que tinha.</p>
+        <div class="quote">"Ausência de diretriz corporativa para estruturação de escritórios de projetos e sua relação com outras estruturas das Unidades Descentralizadas."<cite>Embrapa Agricultura Digital — desafios relatados</cite></div>
+        <p>Esse é o ponto de maior alavancagem do diagnóstico: sem uma norma-guia (mencionada explicitamente como pendente para os CAGEPs), cada unidade continuará evoluindo de forma isolada, dificultando comparação, replicação de boas práticas e consolidação de uma rede de valor.</p>
+      </div>
+    </div>
+
+    <div class="analysis-block">
+      <div class="analysis-tag"><span class="fw">Leitura 4.2</span><h4>Equipes de uma pessoa são um risco estrutural</h4></div>
+      <div class="analysis-body">
+        <p>Meio-Norte e Cerrados operam seus EGPs com uma única pessoa responsável — em ambos os casos, a própria resposta qualifica a estrutura como frágil ou dependente de expansão recente. Um PMO de Suporte pode funcionar com equipe enxuta quando a maturidade da organização é razoável; quando ele também precisa lidar com editais, propostas, cronograma e prestação de contas simultaneamente, a equipe de uma pessoa se torna um ponto único de falha.</p>
+        <div class="callout risk">Risco: continuidade operacional comprometida por afastamento, rotatividade ou sobrecarga da pessoa responsável — sem retaguarda documentada de processos.</div>
+      </div>
+    </div>
+
+    <div class="analysis-block">
+      <div class="analysis-tag"><span class="fw">Leitura 4.3</span><h4>Barreiras não são só técnicas — são normativas</h4></div>
+      <div class="analysis-body">
+        <p>Rondônia é o caso mais revelador: o obstáculo relatado não é falta de pessoal ou de patrocínio, mas o próprio <strong>Regimento Interno</strong> da Unidade, que não previu a figura do Escritório de Projetos. Isso reforça que a criação de EGPs em uma rede descentralizada como a da Embrapa depende tanto de governança de portfólio quanto de governança corporativa e jurídico-normativa — algo que nenhum framework de PMO resolve sozinho, mas que uma diretriz corporativa (como a norma de estruturação dos CAGEPs, já citada por dois respondentes) endereça diretamente.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ GESTÃO DA MUDANÇA ============ -->
+<section id="mudanca">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="section-num">05 · Análise crítica — Gestão de Mudanças</span>
+      <h2>A resistência é cultural, não tecnológica</h2>
+      <p class="sub">Cruzando os relatos da pesquisa com os modelos ADKAR, Kotter e HCMBoK.</p>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <h3>ADKAR — onde a mudança emperra</h3>
+        <p style="font-size:14px;color:var(--ink-600);">O modelo ADKAR (Awareness, Desire, Knowledge, Ability, Reinforcement) ajuda a localizar em qual estágio cada Unidade está travada.</p>
+        <div class="callout good"><strong>Consciência (A):</strong> forte em toda a rede — todas as 5 unidades sem estrutura já reconhecem a necessidade de criá-la.</div>
+        <div class="callout risk"><strong>Desejo e Conhecimento (D/K):</strong> mais frágeis — respostas mencionam <em>falta de capacitação técnica em gestão de projetos</em> e um <em>corpo de pesquisa desengajado</em> como barreiras diretas.</div>
+        <div class="callout"><strong>Reforço (R):</strong> ausente — sem norma corporativa consolidada, práticas adotadas isoladamente tendem a regredir quando a pessoa-chave sai ou a prioridade muda.</div>
+      </div>
+      <div class="panel">
+        <h3>Kotter — falta coalizão e comunicação em rede</h3>
+        <p style="font-size:14px;color:var(--ink-600);">Os 8 passos de Kotter mostram por que mudanças amplas (adotar um modelo corporativo de EGP) pedem mobilização coletiva, não apenas ação isolada de cada Unidade.</p>
+        <ul style="font-size:13.8px;color:var(--ink-700); padding-left:18px;">
+          <li><strong>Urgência</strong> já existe localmente, mas não foi convertida em pauta institucional única.</li>
+          <li><strong>Coalizão de liderança</strong> aparece em bolsões (Meio Ambiente cita NAP+CTI+SPAT atuando integrados) — mas não em rede.</li>
+          <li><strong>Vitórias de curto prazo</strong> como o caso da Agroenergia (compras centralizadas, EPIs, indicadores) ainda não são comunicadas como referência para as demais Unidades.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="analysis-block" style="margin-top:12px;">
+      <div class="analysis-tag"><span class="fw">Leitura 5.1</span><h4>HCMBoK e a dimensão cultural do EGP</h4></div>
+      <div class="analysis-body">
+        <p>A resposta mais crítica da amostra (Meio Ambiente, respondente 2, nota 2 de 5) não aponta falha técnica do EGP, mas sim <strong>cultura organizacional avessa à colaboração</strong> e um corpo de pesquisa desengajado — exatamente os fatores que o Human Change Management Body of Knowledge (HCMBoK) trata como determinantes do sucesso de qualquer mudança organizacional: avaliação de cultura, mapeamento de stakeholders e plano de comunicação dedicado, não apenas plano de projeto.</p>
+        <div class="quote">"Os principais desafios são a falta de capacitação técnica da equipe sobre Gestão de Projetos, a superficial gestão da informação, a cultura organizacional aversa a colaboração, e um corpo de pesquisa desengajado."<cite>Embrapa Meio Ambiente — respondente 2</cite></div>
+        <p>Isso confirma o que Trentim reforça: <em>ninguém muda porque foi obrigado — muda porque compreendeu, experimentou e se sentiu seguro para seguir adiante.</em> A implantação de um EGP corporativo na rede precisa, portanto, de um plano de gestão de mudanças formal (com mapa de stakeholders, avaliação cultural e plano de comunicação e treinamento), e não apenas de um novo processo ou ferramenta.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RUMO AO VMO ============ -->
+<section id="vmo" class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="section-num">06 · Análise crítica — Do PMO ao VMO</span>
+      <h2>A rede fala a língua da eficiência, ainda não a do valor</h2>
+      <p class="sub">Nenhuma das 12 respostas menciona indicadores de valor, impacto ou retorno — apenas ganhos operacionais.</p>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="panel">
+        <h3>O que já é medido / relatado</h3>
+        <div class="tag-row">
+          <span class="tag">Padronização de processos</span>
+          <span class="tag">Agilidade em compras/editais</span>
+          <span class="tag">Redução de sobrecarga administrativa</span>
+          <span class="tag">Centralização de informação</span>
+          <span class="tag">Prestação de contas segura</span>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>O que ainda não aparece</h3>
+        <div class="tag-row">
+          <span class="tag" style="background:var(--clay-100); color:var(--clay-600);">Retorno sobre investimento</span>
+          <span class="tag" style="background:var(--clay-100); color:var(--clay-600);">Impacto científico/social gerado</span>
+          <span class="tag" style="background:var(--clay-100); color:var(--clay-600);">Realização de benefícios pós-projeto</span>
+          <span class="tag" style="background:var(--clay-100); color:var(--clay-600);">Priorização por valor estratégico</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="analysis-block">
+      <div class="analysis-tag"><span class="fw">Leitura 6.1</span><h4>Um caso já fala essa língua</h4></div>
+      <div class="analysis-body">
+        <p>A resposta de Meio Ambiente (respondente 1) é a única da amostra a descrever os três níveis de maturidade de um PMO orientado a valor — operacional (suporte documental), tático (monitoramento de indicadores) e estratégico (gestão do conhecimento e inteligência estratégica) — quase espelhando a definição de VMO como evolução do PMO tradicional. Isso indica que a semente conceitual do VMO já existe internamente na rede, mesmo sem o rótulo.</p>
+        <div class="quote">"No âmbito estratégico, a gestão do conhecimento e a inteligência estratégica."<cite>Embrapa Meio Ambiente — respondente 1</cite></div>
+      </div>
+    </div>
+
+    <div class="analysis-block">
+      <div class="analysis-tag"><span class="fw">Leitura 6.2</span><h4>Recomendação: um segundo eixo de indicadores</h4></div>
+      <div class="analysis-body">
+        <p>Para evoluir da eficiência operacional para a gestão de valor, recomenda-se que as unidades mais maduras (Agroenergia, Meio Ambiente, Agricultura Digital) passem a reportar, além dos indicadores atuais, um segundo eixo de <strong>KPIs de valor</strong>: recursos captados por projeto/edital, taxa de conversão de propostas, tempo de resposta a financiadores, impacto técnico-científico dos projetos entregues e nível de satisfação dos pesquisadores com o suporte recebido. Esse é o núcleo de indicadores que, segundo Trentim, transforma um PMO revisor de cronogramas em um VMO parceiro de decisão.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ IA APLICADA ============ -->
+<section id="ia">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="section-num">07 · Análise crítica — Inteligência Artificial em PPM</span>
+      <h2>Uma frente já testada, mas ausente do diagnóstico</h2>
+      <p class="sub">A apresentação institucional já demonstra usos potenciais de IA em Gestão de Portfólios e Projetos (PPM); a pesquisa de benchmarking não registra nenhuma menção ao tema.</p>
+    </div>
+
+    <div class="panel">
+      <h3>Lacuna identificada vs. oportunidade já mapeada</h3>
+      <div class="two-col">
+        <div>
+          <p style="font-size:14.5px;">Nenhuma das 12 respostas — nem entre as unidades mais estruturadas — menciona uso de inteligência artificial em qualquer processo do EGP (editais, cronograma, riscos, dashboards ou prestação de contas). Isso é coerente com o estágio predominante de "Suporte": a prioridade ainda é estabilizar processos manuais antes de automatizá-los ou aumentá-los com IA.</p>
+        </div>
+        <div>
+          <p style="font-size:14.5px;">Ao mesmo tempo, o material institucional já demonstra exemplos de uso potencial de IA em PPM testados em outra Unidade (Mandioca e Fruticultura), cobrindo elaboração de Termo de Intenção de Projeto, apoio a dashboards e relatórios de portfólio — um ativo interno pronto para ser replicado, e não um exercício teórico.</p>
+        </div>
+      </div>
+      <div class="callout good">Oportunidade de baixo custo e alto simbolismo: usar o caso de Mandioca e Fruticultura como piloto de comunicação (passo "vitórias de curto prazo" de Kotter) para as unidades ainda sem EGP formal.</div>
+    </div>
+
+    <div class="analysis-block">
+      <div class="analysis-tag"><span class="fw">Leitura 7.1</span><h4>Onde a IA agrega mais valor agora</h4></div>
+      <div class="analysis-body">
+        <p>Considerando o estágio de maturidade predominante (Suporte, equipes de 1 a 3 pessoas), o maior retorno da IA no curto prazo está em tarefas de alto volume e baixo julgamento estratégico: triagem e resumo de editais elegíveis, geração assistida de minutas de Termo de Intenção de Projeto (TIP), consolidação automática de relatórios gerenciais de portfólio e alerta de riscos a partir de atualizações de cronograma. Isso libera as equipes enxutas — hoje sufocadas por atividades administrativas, segundo a própria pesquisa — para atuação mais tática e estratégica, exatamente o movimento que Trentim descreve como "o PMO que pensa com dados".</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SWOT / RISCOS ============ -->
+<section id="riscos" class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="section-num">08 · Síntese</span>
+      <h2>Matriz de forças, fraquezas, oportunidades e ameaças</h2>
+      <p class="sub">Consolidação da leitura crítica em uma matriz de decisão para a liderança corporativa.</p>
+    </div>
+    <div class="swot">
+      <div class="swot-card swot-s">
+        <h4>Forças</h4>
+        <ul>
+          <li>Legitimidade já conquistada: percepção técnica positiva mesmo onde o EGP ainda não existe</li>
+          <li>Casos de referência internos maduros (Agroenergia, Meio Ambiente)</li>
+          <li>Ativo de IA em PPM já testado (Mandioca e Fruticultura)</li>
+        </ul>
+      </div>
+      <div class="swot-card swot-w">
+        <h4>Fraquezas</h4>
+        <ul>
+          <li>Equipes de 1 pessoa em estruturas críticas (Meio-Norte, Cerrados)</li>
+          <li>Ausência de linguagem e indicadores de valor (foco só em eficiência)</li>
+          <li>Cultura de colaboração desigual entre unidades</li>
+        </ul>
+      </div>
+      <div class="swot-card swot-o">
+        <h4>Oportunidades</h4>
+        <ul>
+          <li>Norma corporativa dos CAGEPs como padronizador de mandato e nomenclatura</li>
+          <li>Comunidade de prática entre EGPs já existentes</li>
+          <li>Evolução gradual Suporte → Controle → VMO nas unidades mais maduras</li>
+        </ul>
+      </div>
+      <div class="swot-card swot-t">
+        <h4>Ameaças</h4>
+        <ul>
+          <li>Regimentos internos desatualizados bloqueando a criação formal (caso Rondônia)</li>
+          <li>Desengajamento do corpo de pesquisa em unidades sem plano de mudança cultural</li>
+          <li>Perda de continuidade por dependência de pessoa única</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ROADMAP ============ -->
+<section id="roadmap">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="section-num">09 · Recomendações</span>
+      <h2>Roadmap de implementação corporativa</h2>
+      <p class="sub">Sequenciamento em três horizontes, combinando padronização de governança, gestão da mudança e evolução para valor.</p>
+    </div>
+    <div class="roadmap">
+      <div class="road-col p1">
+        <span class="phase">0–6 meses</span>
+        <h4>Fundação e legitimação</h4>
+        <ul>
+          <li>Publicar a norma corporativa de estruturação dos CAGEPs/EGPs, com mandato, papéis e nomenclatura padrão</li>
+          <li>Mapear stakeholders e realizar diagnóstico cultural nas unidades de menor percepção (HCMBoK)</li>
+          <li>Criar plano de comunicação com casos internos de sucesso (Agroenergia, Meio Ambiente)</li>
+          <li>Revisar regimentos internos que impeçam a criação formal do EGP (caso Rondônia)</li>
+        </ul>
+      </div>
+      <div class="road-col p2">
+        <span class="phase">6–18 meses</span>
+        <h4>Padronização e capacitação</h4>
+        <ul>
+          <li>Trilha mínima de capacitação em gestão de projetos e mudança para responsáveis por EGP, mesmo em equipes de 1 pessoa</li>
+          <li>Padronizar templates corporativos (TIP, matriz de riscos, cronograma, dashboard) já usados na apresentação institucional</li>
+          <li>Formar comunidade de prática entre EGPs da rede para troca de experiências</li>
+          <li>Piloto de IA aplicada a triagem de editais e geração assistida de relatórios, replicando o caso de Mandioca e Fruticultura</li>
+        </ul>
+      </div>
+      <div class="road-col p3">
+        <span class="phase">18–36 meses</span>
+        <h4>Evolução para valor (VMO)</h4>
+        <ul>
+          <li>Introduzir segundo eixo de KPIs de valor (captação, impacto, satisfação) nas unidades já maduras em Controle</li>
+          <li>Constituir referência corporativa de Value Management Office conectando portfólio de P&D à estratégia institucional</li>
+          <li>Avaliar maturidade da rede com modelo formal (P3M3/MMGP adaptado) e planejar ciclo seguinte de evolução</li>
+          <li>Consolidar reforço cultural (estágio "R" do ADKAR) com métricas de adoção e permanência das práticas</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ REFERÊNCIAS ============ -->
+<footer id="referencias">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <h4>Sobre este relatório</h4>
+        <p>Elaborado a partir da Pesquisa de Benchmarking de Escritórios de Projetos (12 respondentes, Unidades Descentralizadas, jul/2026), analisada à luz das práticas de PMO, VMO, gestão de mudanças e uso de IA em PPM descritas nos materiais de referência institucional.</p>
+      </div>
+      <div>
+        <h4>Fontes utilizadas</h4>
+        <ul style="padding-left:16px; margin:0;">
+          <li>Pesquisa de Benchmarking – Escritório de Projetos (dados primários, CSV)</li>
+          <li>TRENTIM, Mário. <em>Estratégia em Ação: da gestão de projetos à gestão de valor com PMOs e VMOs</em>, 2026</li>
+          <li>Apresentação institucional de Gestão de Projetos e Mudanças (HCMBoK, IA em PPM)</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Modelos aplicados</h4>
+        <ul style="padding-left:16px; margin:0;">
+          <li>Tipologia de PMO (Suporte / Controle / Diretivo)</li>
+          <li>ADKAR e 8 passos de Kotter</li>
+          <li>HCMBoK — gestão humana da mudança</li>
+          <li>Evolução PMO → VMO</li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>Relatório gerencial · Uso interno</span>
+      <span>Gerado a partir de dados de julho de 2026</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+window.__loadChart(0, function(){
+if (typeof window.Chart === 'undefined') {
+  document.querySelectorAll('.chart-box').forEach(function(box){
+    box.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#b8532f;font-size:13px;text-align:center;padding:20px;">Não foi possível carregar a biblioteca de gráficos (Chart.js) — verifique a conexão com a internet e recarregue a página.</div>';
+  });
+  return;
+}
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color = '#4b564d';
+const forest = '#245943', moss='#4c8d6c', mossLight='#8fc2a4', wheat='#d9a441', clay='#b8532f', forestDark='#123326';
+
+// Estrutura formal donut
+new Chart(document.getElementById('chartEstrutura'), {
+  type:'doughnut',
+  data:{
+    labels:['Com estrutura formal','Sem estrutura (com plano)'],
+    datasets:[{data:[7,5], backgroundColor:[forest, wheat], borderColor:'#fff', borderWidth:3}]
+  },
+  options:{
+    cutout:'62%',
+    plugins:{legend:{position:'bottom', labels:{boxWidth:12, padding:16, font:{size:12.5}}}}
+  }
+});
+
+// Pessoas por unidade
+const unidadesPessoas = ['Milho e Sorgo','Meio-Norte','Cerrados','Agricultura Digital','Meio Ambiente (1)','Agroenergia','Meio Ambiente (2)'];
+const pessoas = [2,1,1,3,4,6,6];
+new Chart(document.getElementById('chartPessoas'), {
+  type:'bar',
+  data:{
+    labels:unidadesPessoas,
+    datasets:[{
+      label:'Pessoas dedicadas (6 = "Mais de 5")',
+      data:pessoas,
+      backgroundColor:pessoas.map(v=>v<=1?clay:(v<=3?wheat:forest)),
+      borderRadius:6, maxBarThickness:36
+    }]
+  },
+  options:{
+    indexAxis:'y',
+    plugins:{legend:{display:false}},
+    scales:{x:{beginAtZero:true, ticks:{stepSize:1}, grid:{color:'#eee'}}, y:{grid:{display:false}}}
+  }
+});
+
+// Percepção por unidade
+const unidadesPercep = ['Agroenergia','Cerrados','Agricultura Digital','Meio Ambiente (1)','Gado de Corte','Milho e Sorgo','Tabuleiros Costeiros','Pesca e Aquicultura','Alimentos e Territórios','Rondônia','Meio-Norte','Meio Ambiente (2)'];
+const percep = [5,5,5,5,5,4,4,4,4,3,3,2];
+const comEstrutura = [true,true,true,true,false,true,false,false,false,false,true,true];
+new Chart(document.getElementById('chartPercepcao'), {
+  type:'bar',
+  data:{
+    labels:unidadesPercep,
+    datasets:[{
+      label:'Percepção do corpo técnico (1–5)',
+      data:percep,
+      backgroundColor:comEstrutura.map(v=>v?forest:mossLight),
+      borderRadius:6, maxBarThickness:34
+    }]
+  },
+  options:{
+    plugins:{legend:{display:false}},
+    scales:{y:{beginAtZero:true, max:5, ticks:{stepSize:1}, grid:{color:'#eee'}}, x:{grid:{display:false}, ticks:{autoSkip:false, maxRotation:40, minRotation:30, font:{size:11}}}}
+  }
+});
+
+// Temas de desafios
+new Chart(document.getElementById('chartDesafios'), {
+  type:'bar',
+  data:{
+    labels:['Escassez de pessoal','Ausência de diretriz corporativa','Cultura / resistência à mudança','Articulação entre áreas','Capacitação técnica','Regimento / formalização'],
+    datasets:[{
+      label:'Menções nas respostas abertas',
+      data:[4,3,3,2,2,1],
+      backgroundColor:[clay, wheat, '#8a5a13', forest, moss, forestDark],
+      borderRadius:6, maxBarThickness:40
+    }]
+  },
+  options:{
+    indexAxis:'y',
+    plugins:{legend:{display:false}},
+    scales:{x:{beginAtZero:true, ticks:{stepSize:1}, grid:{color:'#eee'}}, y:{grid:{display:false}}}
+  }
+});
+}); // fim __loadChart
+</script>
+</body>
+</html>
